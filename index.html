@@ -1609,7 +1609,7 @@ body.signup-lock {
 
   <div class="loader-stage" id="loaderStage">
     <div class="model-walker" id="modelWalker">
-      <video id="modelVideo" src="model-walk.mp4" autoplay loop muted playsinline></video>
+      <video id="modelVideo" src="model-walk.mp4" loop muted playsinline preload="auto"></video>
     </div>
 
     <div class="loading-track">
@@ -1837,10 +1837,9 @@ body.signup-lock {
   const loadingPercent = document.getElementById('loadingPercent');
   const modelVideo = document.getElementById('modelVideo');
 
-  if (modelVideo) modelVideo.playbackRate = 0.75;
-
   const loaderDuration = 8000;
   let loaderStartTime = null;
+  let loaderStarted = false;
 
   function animateLoader(timestamp) {
     if (!loaderStartTime) loaderStartTime = timestamp;
@@ -1876,7 +1875,31 @@ body.signup-lock {
       }, 350);
     }
   }
-  requestAnimationFrame(animateLoader);
+
+  function startWalkFromZero() {
+    if (loaderStarted) return;
+    loaderStarted = true;
+    if (modelVideo) {
+      modelVideo.pause();
+      modelVideo.currentTime = 0;
+      modelVideo.playbackRate = 0.75;
+      modelVideo.play().catch(() => {});
+    }
+    requestAnimationFrame(animateLoader);
+  }
+
+  if (modelVideo) {
+    modelVideo.pause();
+    modelVideo.currentTime = 0;
+    modelVideo.addEventListener('loadeddata', startWalkFromZero, { once: true });
+    modelVideo.addEventListener('canplay', startWalkFromZero, { once: true });
+    if (modelVideo.readyState >= 2) {
+      startWalkFromZero();
+    }
+    setTimeout(startWalkFromZero, 1500);
+  } else {
+    requestAnimationFrame(animateLoader);
+  }
 
   const FOLDER = '';
   const PREFIX = 'ezgif-frame-';
@@ -1884,6 +1907,16 @@ body.signup-lock {
   const TOTAL  = 219;
   const PAD    = 3;
   const FIT    = 'cover';
+
+  const VALID_FRAMES = new Set([
+    1,2,3,4,5,7,8,9,10,11,12,14,15,16,17,18,19,21,22,23,24,25,26,28,29,30,
+    31,32,33,35,36,37,38,39,40,42,43,44,45,46,47,90,91,97,98,104,105,106,107,
+    108,109,110,111,112,113,114,115,116,117,118,119,121,122,123,124,125,127,
+    128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,
+    146,149,150,151,152,153,154,155,156,157,158,161,162,163,164,165,168,169,
+    170,171,172,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,
+    205,206,207,208,209,210,211,212,213,214,215,216,217,218,219
+  ]);
 
   const src = n => FOLDER + PREFIX + String(n).padStart(PAD,'0') + EXT;
   const frames = new Array(TOTAL + 1);
@@ -2026,6 +2059,7 @@ body.signup-lock {
   });
 
   function load(n){
+    if(!VALID_FRAMES.has(n)) return Promise.resolve(false);
     return new Promise(res=>{
       const img = new Image();
       img.decoding = 'async';
@@ -2042,9 +2076,11 @@ body.signup-lock {
   function order(){
     const seen = new Set([1]), out = [1];
     [24,12,6,3,1].forEach(step=>{
-      for(let i=1;i<=TOTAL;i+=step){ if(!seen.has(i)){ seen.add(i); out.push(i); } }
+      for(let i=1;i<=TOTAL;i+=step){
+        if(!seen.has(i) && VALID_FRAMES.has(i)){ seen.add(i); out.push(i); }
+      }
     });
-    if(!seen.has(TOTAL)) out.push(TOTAL);
+    if(!seen.has(TOTAL) && VALID_FRAMES.has(TOTAL)) out.push(TOTAL);
     return out;
   }
 
