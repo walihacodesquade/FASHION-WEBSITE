@@ -99,12 +99,11 @@ button {
 .loader-stage {
     position: relative;
     z-index: 10001;
-    width: 380px;
-    max-width: 78vw;
-    height: 220px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
     transition: opacity 0.65s ease, transform 0.65s ease;
 }
 .loader-stage.fade-out {
@@ -112,48 +111,38 @@ button {
     transform: translateY(-10px);
     pointer-events: none;
 }
-.model-walker {
-    position: absolute;
-    bottom: 3px;
-    left: 0%;
-    width: 115px;
-    height: 175px;
-    transform: translateX(-50%) scale(0.72);
-    transform-origin: bottom center;
-    pointer-events: none;
-    will-change: left, transform, opacity;
-    transition: opacity 0.4s ease;
-}
-.model-walker video {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    mix-blend-mode: screen;
-    filter: contrast(1.25) brightness(1.15);
-}
-.loading-track {
+.flaire-fill-wrap {
     position: relative;
-    width: 100%;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.2);
-    overflow: visible;
+    display: inline-block;
+    font-family: "Cinzel", Georgia, serif;
+    font-size: clamp(3.6rem, 11vw, 7.5rem);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    user-select: none;
 }
-.loading-fill {
-    width: 0%;
-    height: 100%;
-    background: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
-    will-change: width;
+.flaire-text-base {
+    color: rgba(255, 255, 255, 0.06);
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.14);
+}
+.flaire-text-fill {
+    position: absolute;
+    inset: 0;
+    color: #ffffff;
+    text-shadow:
+        0 0 18px rgba(255, 255, 255, 0.75),
+        0 0 42px rgba(255, 255, 255, 0.38);
+    clip-path: inset(0 100% 0 0);
+    will-change: clip-path;
 }
 .loading-meta {
-    margin-top: 14px;
-    width: 100%;
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     font-size: 11px;
-    letter-spacing: 0.28em;
+    letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .preloader-welcome-stage {
@@ -1608,16 +1597,13 @@ body.signup-lock {
   <div class="glow-border-frame"></div>
 
   <div class="loader-stage" id="loaderStage">
-    <div class="model-walker" id="modelWalker">
-      <video id="modelVideo" src="model-walk.mp4" loop muted playsinline preload="auto"></video>
-    </div>
-
-    <div class="loading-track">
-      <div class="loading-fill" id="loadingFill"></div>
+    <div class="flaire-fill-wrap" aria-hidden="true">
+      <span class="flaire-text-base">FLAIRE</span>
+      <span class="flaire-text-fill" id="flaireTextFill">FLAIRE</span>
     </div>
 
     <div class="loading-meta">
-      <span>FLAIRE</span>
+      <span>Loading</span>
       <span id="loadingPercent">0%</span>
     </div>
   </div>
@@ -1832,14 +1818,11 @@ body.signup-lock {
   const preloader = document.getElementById('preloader');
   const loaderStage = document.getElementById('loaderStage');
   const preloaderWelcomeStage = document.getElementById('preloaderWelcomeStage');
-  const loadingFill = document.getElementById('loadingFill');
-  const modelWalker = document.getElementById('modelWalker');
+  const flaireTextFill = document.getElementById('flaireTextFill');
   const loadingPercent = document.getElementById('loadingPercent');
-  const modelVideo = document.getElementById('modelVideo');
 
-  const loaderDuration = 8000;
+  const loaderDuration = 4200;
   let loaderStartTime = null;
-  let loaderStarted = false;
 
   function animateLoader(timestamp) {
     if (!loaderStartTime) loaderStartTime = timestamp;
@@ -1847,18 +1830,7 @@ body.signup-lock {
     const progress = Math.min((elapsed / loaderDuration) * 100, 100);
 
     loadingPercent.textContent = Math.floor(progress) + '%';
-    loadingFill.style.width = progress + '%';
-
-    const currentScale = 0.72 + (progress / 100) * 0.33;
-    const horizontalPos = (progress / 100) * 122;
-
-    if (progress > 92) {
-      const fadeRatio = 1 - ((progress - 92) / 8) * 0.85;
-      modelWalker.style.opacity = Math.max(fadeRatio, 0);
-    }
-
-    modelWalker.style.left = horizontalPos + '%';
-    modelWalker.style.transform = 'translateX(-50%) scale(' + currentScale + ')';
+    flaireTextFill.style.clipPath = 'inset(0 ' + (100 - progress) + '% 0 0)';
 
     if (progress < 100) {
       requestAnimationFrame(animateLoader);
@@ -1872,34 +1844,11 @@ body.signup-lock {
             document.body.classList.remove('preloader-lock');
           }, 2600);
         }, 450);
-      }, 350);
+      }, 300);
     }
   }
 
-  function startWalkFromZero() {
-    if (loaderStarted) return;
-    loaderStarted = true;
-    if (modelVideo) {
-      modelVideo.pause();
-      modelVideo.currentTime = 0;
-      modelVideo.playbackRate = 0.75;
-      modelVideo.play().catch(() => {});
-    }
-    requestAnimationFrame(animateLoader);
-  }
-
-  if (modelVideo) {
-    modelVideo.pause();
-    modelVideo.currentTime = 0;
-    modelVideo.addEventListener('loadeddata', startWalkFromZero, { once: true });
-    modelVideo.addEventListener('canplay', startWalkFromZero, { once: true });
-    if (modelVideo.readyState >= 2) {
-      startWalkFromZero();
-    }
-    setTimeout(startWalkFromZero, 1500);
-  } else {
-    requestAnimationFrame(animateLoader);
-  }
+  requestAnimationFrame(animateLoader);
 
   const FOLDER = '';
   const PREFIX = 'ezgif-frame-';
